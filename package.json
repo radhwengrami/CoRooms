@@ -1,0 +1,42 @@
+{
+  "name": "immopro-fullstack",
+  "version": "1.0.0",
+  "description": "Application immobilière moderne avec React et Node.js",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "install-all": "npm install --workspaces",
+    "dev": "concurrently --kill-others-on-fail \"npm --workspace backend run dev\" \"npm --workspace frontend run dev\"",
+    "dev:backend": "npm --workspace backend run dev",
+    "dev:frontend": "npm --workspace frontend run dev",
+    "build": "npm --workspace frontend run build",
+    "start": "npm --workspace backend start",
+    "start:prod": "NODE_ENV=production npm --workspace backend start",
+    "test": "npm --workspace backend test && npm --workspace frontend test",
+    "lint": "npm --workspace backend run lint && npm --workspace frontend run lint",
+    "clean": "rimraf frontend/node_modules backend/node_modules node_modules frontend/dist backend/dist"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "rimraf": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "immobilier",
+    "real-estate",
+    "react",
+    "nodejs",
+    "express",
+    "mongodb",
+    "socket.io",
+    "stripe"
+  ],
+  "author": "ImmoPro Team",
+  "license": "MIT"
+}

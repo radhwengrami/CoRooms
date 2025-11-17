@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+
+/**
+ * Chargement des variables d'environnement
+ */
+require('dotenv').config();
+
+/**
+ * Dépendances nécessaires
+ */
+const app = require('../app');
+const debug = require('debug')('backend:server');
+const http = require('http');
+const { Server } = require('socket.io');
+const { handleSocketConnection } = require('../socket/socketHandler');
+
+/**
+ * Définition du port d'écoute
+ */
+const port = normalizePort(process.env.PORT || "5000");
+app.set("port", port);
+
+/**
+ * Création du serveur HTTP
+ */
+const server = http.createServer(app);
+
+/**
+ * Configuration Socket.io
+ */
+const io = new Server(server, {
+  cors: {
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    methods: ['GET', 'POST'],
+    credentials: true
+  },
+  transports: ['websocket', 'polling']
+});
+
+/**
+ * Injection de Socket.io dans Express (accessibles dans les controllers)
+ */
+app.set("io", io);
+
+/**
+ * Initialisation du handler Socket
+ */
+const socketUtils = handleSocketConnection(io);
+app.set("socketUtils", socketUtils);
+
+/**
+ * Lancement du serveur
+ */
+server.listen(port);
+server.on("error", onError);
+server.on("listening", onListening);
+
+/**
+ * Normalisation du port
+ */
+function normalizePort(val) {
+  const port = parseInt(val, 10);
+  if (isNaN(port)) return val;   // pipe nommé
+  if (port >= 0) return port;    // numéro de port valide
+  return false;
+}
+
+/**
+ * Gestion des erreurs serveur
+ */
+function onError(error) {
+  if (error.syscall !== "listen") {
+    throw error;
+  }
+
+  const bind = typeof port === "string" ? "Pipe " + port : "Port " + port;
+
+  switch (error.code) {
+    case "EACCES":
+      console.error(`❌ ${bind} nécessite des privilèges élevés.`);
+      process.exit(1);
+      break;
+
+    case "EADDRINUSE":
+      console.error(`❌ ${bind} est déjà utilisé.`);
+      process.exit(1);
+      break;
+
+    default:
+      throw error;
+  }
+}
+
+/**
+ * Log quand le serveur écoute correctement
+ */
+function onListening() {
+  const addr = server.address();
+  const bind = typeof addr === "string" ? "pipe " + addr : "port " + addr.port;
+
+  console.log("🚀 Serveur démarré sur le port:", addr.port);
+  console.log("🌐 API disponible sur:", `http://localhost:${addr.port}`);
+  console.log("💬 Socket.io activé pour la messagerie temps réel");
+  console.log("📊 Environnement:", process.env.NODE_ENV || "development");
+
+  debug("Listening on " + bind);
+}
+
+/**
+ * Arrêt propre (production friendly : Docker, PM2, systemd…)
+ */
+const gracefulShutdown = () => {
+  console.log("🛑 Signal reçu, arrêt du serveur...");
+  server.close(() => {
+    console.log("✅ Serveur arrêté proprement");
+    process.exit(0);
+  });
+};
+
+process.on("SIGTERM", gracefulShutdown);
+process.on("SIGINT", gracefulShutdown);
